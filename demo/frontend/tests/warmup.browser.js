@@ -117,10 +117,10 @@ async function runTests() {
       demo.window.fixture.ready = true;
       demo.selector.value = 'SGC';
       for (const [system, label] of [
-        ['System1', 'LH 4 - SafeGenChat (S1)'],
-        ['System2', 'LH 4 - SafeGenChat (S2)'],
-        [undefined, 'LH 4 - SafeGenChat'],
-        ['unknown', 'LH 4 - SafeGenChat']
+        ['System1', 'LH Version 4 - SafeGenChat (S1)'],
+        ['System2', 'LH Version 4 - SafeGenChat (S2)'],
+        [undefined, 'LH Version 4 - SafeGenChat'],
+        ['unknown', 'LH Version 4 - SafeGenChat']
       ]) {
         demo.window.fixture.responses.push({ status: 200, body: { text: 'Answer', sources: [], system } });
         demo.input.value = 'Which solver?';
@@ -129,14 +129,14 @@ async function runTests() {
         assert(labels[labels.length - 1].textContent === label, `Expected ${label}`);
       }
       const firstLabel = demo.document.querySelector('.message-wrapper.bot .message-info');
-      assert(firstLabel.textContent === 'LH 4 - SafeGenChat (S1)', 'later requests changed an earlier label');
+      assert(firstLabel.textContent === 'LH Version 4 - SafeGenChat (S1)', 'later requests changed an earlier label');
 
       demo.selector.value = 'SC';
       demo.window.fixture.responses.push({ status: 200, body: { text: 'Answer', sources: [], system: 'System1' } });
       demo.input.value = 'Use SafeChat';
       await demo.window.sendMessage();
       const labels = demo.document.querySelectorAll('.message-wrapper.bot .message-info');
-      assert(labels[labels.length - 1].textContent === 'LH 1 - SafeChat', 'other chatbot label changed');
+      assert(labels[labels.length - 1].textContent === 'LH Version 1 - Safechat', 'other chatbot label changed');
     }],
     ['SGC S1 uses the same expandable source citations as RAG', async demo => {
       demo.window.fixture.ready = true;
