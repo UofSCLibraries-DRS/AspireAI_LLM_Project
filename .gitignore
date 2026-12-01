@@ -1,4 +1,4 @@
-# python files
+# Python
 /venv
 /venv-ipynb
 /venv-jpty
@@ -6,60 +6,45 @@
 __pycache__/
 *.py[cod]
 
-# env files
+# Env files (keep the examples)
 **/.env*
 !**/.env.example
 
-# data
+# Tool caches
+demo/safechat/.rasa/
+.mplconfig/
+
+# Data and model files
 *.xlsx#
 *.zip
 *.odt
-lora-finetuned-test-model/
-400-completion-tasks-distilGPT2/
-data/mccray/changed_data/backup/
-
 *.bin
 *.pt
-
-data/mccray/bin
-
+*.~lock*
+lora-finetuned-test-model/
+400-completion-tasks-distilGPT2/
 my_files/
+data/raw
+data/in
+data/mccray/bin
+data/mccray/changed_data/backup/
+data/*/split_data/h1_split/*
+data/*/split_data/h2_split/*
+demo/backend/db/data
 
-# logs
+# OCR data and CSVs
+data/data_handling/ocr_rescan/documents/
+data/data_handling/ocr_rescan/contentdm_harvester.ipynb
+data/data_handling/ocr_rescan/contentdm_download_*.ipynb
+data/data_handling/*.csv
+data/data_handling/*.xlsx
+
+# Logs
 fine_tuning/logs/
 fine_tuning/slurm_scripts/logs/
 
-
-# ocr data + csvs
-ocr_rescan/documents/
-ocr_rescan/contentdm_harvester.ipynb
-ocr_rescan/contentdm_download_*.ipynb
-*.~lock*
-data_handling/*.csv
-data_handling/*.xlsx
-
-# dev settings
+# Editor and agent settings
 .vscode
-.agent
+.agents
 .codex
-
-# IGNORE CSV FILES IN split_data subfolder
-data/mccray/split_data/h1_split/*
-data/mccray/split_data/h2_split/*
-data/simkins/split_data/h1_split/*
-data/simkins/split_data/h2_split/*
-data/*/split_data/h1_split/*
-data/*/split_data/h2_split/*
-.ds_store
-
-# TEMP - remove in merge conflict later
-/demo/react-frontend/
-
-
-# Data folders
-data/raw
-data/in
-
-demo/backend/db/data
-
-
+.DS_Store

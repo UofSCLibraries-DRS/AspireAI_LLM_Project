@@ -4,5 +4,5 @@ numpy
 matplotlib
 ipykernel
 openpyxl
-ployly
+plotly
 nbformat>=4.2.0
