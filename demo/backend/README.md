@@ -139,10 +139,10 @@ If the configuration only forwards `/api/generate`, add a corresponding
 `/api/warmup` route for both GET and POST. After any proxy edit, run
 `sudo nginx -t` and `sudo systemctl reload nginx`.
 
-Deploy the frontend using the existing script, which backs up `/var/www/html`:
+Deploy the frontend only (this backs up `/var/www/html` to `/var/www/html.bak`):
 
 ```bash
-bash demo/deploy_frontend.sh
+bash demo/deploy.sh --frontend-only
 sudo journalctl -u backend.service -f
 ```
 
@@ -257,11 +257,13 @@ On EC2:
 2. Keep `configs/chatbots/sgc.yaml` pointed at `http://127.0.0.1:8001`.
    Its 300-second timeout allows for SGC's sequential System 1 and System 2
    calls (180 and 45 seconds in the supplied daemon).
-3. In the existing Nginx location that proxies `/api/` to the backend, set
-   `proxy_read_timeout 330s;` so Nginx can wait for SGC. Check with
-   `sudo nginx -t`, then `sudo systemctl reload nginx`.
-4. Restart `backend.service` after copying the updated backend, and deploy
-   the frontend with `bash demo/deploy_frontend.sh` from the Aspire repo root.
+3. The Nginx location that proxies `/api/` to the backend uses
+   `proxy_read_timeout 60s`, kept at 60 seconds on purpose. An SGC answer that
+   takes longer reaches the browser as a 504, while SGC keeps working. To let
+   Nginx wait for SGC instead, raise it to `330s`, then run `sudo nginx -t`
+   and `sudo systemctl reload nginx`.
+4. Deploy with `bash demo/deploy.sh` from the Aspire repo root. It restarts
+   `backend.service` and deploys the frontend.
 
 Check each connection on the host:
 

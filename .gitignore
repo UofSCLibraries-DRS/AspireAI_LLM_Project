@@ -48,3 +48,7 @@ fine_tuning/slurm_scripts/logs/
 .agents
 .codex
 .DS_Store
+
+# Server config (systemd units, nginx, deploy script) stays local until it's
+# approved for the repo. warmup.conf was committed earlier and stays tracked.
+demo/deployment/
