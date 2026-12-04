@@ -1,0 +1,71 @@
+# Runs the demo's offline test suites. None of them call AWS or need secrets.
+name: Demo tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo/**"
+      - ".github/workflows/demo-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: demo/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: demo/backend/uv.lock
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run tests
+        run: uv run --frozen python -m unittest discover -s tests -p 'test_*.py' -v
+
+  frontend:
+    name: Frontend (headless Chrome)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # The test skips itself without Chrome; fail instead so a skip can't pass as green.
+      - name: Find Chrome
+        run: |
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then echo "::error::Chrome not found on the runner"; exit 1; fi
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: python3 -m unittest discover -s demo/frontend/tests -v
+
+  safechat:
+    name: SafeChat (Python 3.8, Rasa 3.6)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: demo/safechat
+    env:
+      RASA_TELEMETRY_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: demo/safechat/requirements.txt
+      - name: Install dependencies
+        run: |
+          uv venv --python 3.8.20 .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+      - name: Run tests
+        run: .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Validate Rasa training data
+        run: .venv/bin/rasa data validate
