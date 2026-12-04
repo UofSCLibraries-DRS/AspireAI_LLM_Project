@@ -10,10 +10,12 @@ sudo -u postgres psql
 
 ## Creating embeddings
 
-Run the generator from `demo/backend`:
+Run the generator from `demo/backend`. It needs `torch` and `transformers`,
+which are in the optional `embeddings` dependency group rather than the
+default environment:
 
 ```bash
-uv run python db/create_embeddings.py
+uv run --group embeddings python db/create_embeddings.py
 ```
 
 To report transcript length statistics without loading the whole CSV into

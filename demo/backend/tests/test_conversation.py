@@ -5,7 +5,6 @@ from unittest.mock import Mock, patch
 from pydantic import ValidationError
 
 from src.api import main as api_main
-from src.api.chatbots.base import Chatbot
 from src.api.chatbots.bedrock import BedrockChatbot
 from src.api.chatbots.conversation import ConversationTurn, recent_context
 from src.api.chatbots.rag import RAGChatbot, RetrievedDocument
@@ -36,7 +35,7 @@ class ConversationTests(unittest.TestCase):
             )))
 
     def test_m14_and_other_llms_receive_only_latest_three_completed_pairs(self):
-        for name, spec in (("M14", BedrockChatbot), ("LLAMA", BedrockChatbot), ("M8", Chatbot)):
+        for name, spec in (("M14", BedrockChatbot), ("LLAMA", BedrockChatbot)):
             with self.subTest(model=name):
                 bot = Mock(spec=spec)
                 if name == "M14":

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import math
 import unittest
@@ -5,7 +7,12 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import Mock, patch
 
-import torch
+try:
+    import torch
+
+    HAS_TORCH = True
+except ImportError:  # torch is in the optional "embeddings" dependency group
+    HAS_TORCH = False
 from pydantic import ValidationError
 
 from src.api import main as api_main
@@ -131,6 +138,7 @@ class FakeModel:
         )
 
 
+@unittest.skipUnless(HAS_TORCH, "needs torch: uv sync --group embeddings")
 class E5QueryEmbedderTests(unittest.TestCase):
     def test_prefixes_pools_and_normalizes_query(self) -> None:
         tokenizer = FakeTokenizer()
@@ -569,11 +577,6 @@ class RAGAPIIntegrationTests(unittest.TestCase):
 
         try:
             with (
-                patch.object(
-                    api_main.HuggingFaceChatbot,
-                    "__init__",
-                    side_effect=RuntimeError("skip local model"),
-                ),
                 patch.object(api_main.BedrockChatbot, "__init__", return_value=None),
                 patch.object(
                     api_main.BedrockChatbot,

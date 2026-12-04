@@ -28,11 +28,6 @@ async def gaico_endpoint(req: GaicoRequest, request: Request):
         if resp in (None, ""):
             if model_name == "SC":
                 responses[model_name] = await svc.safchat_query(req.input)
-            elif model_name == "M8":
-                # default max tokens; could be passed in schema if needed
-                responses[model_name] = await svc.generate_from_model(
-                    req.input, max_new_tokens=128
-                )
             else:
                 responses[model_name] = f"<no generator for {model_name}>"
 

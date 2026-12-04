@@ -6,10 +6,7 @@ import os
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
-
-import torch
-import torch.nn.functional as F
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from .base import Chatbot, ChatbotSource, TextSource
 from .bedrock import BedrockChatbot
@@ -19,6 +16,12 @@ from .conversation import (
     format_context,
     recent_context,
 )
+
+# torch is only needed by E5QueryEmbedder (vector retrieval), which the API
+# doesn't use. It's in the optional "embeddings" dependency group, so import it
+# where it's used and keep keyword RAG working without it.
+if TYPE_CHECKING:
+    import torch
 
 DEFAULT_KEYWORD_PROMPT = """You are generating a BM25 search query for a document
 retriever. Follow these instructions exactly:
@@ -163,6 +166,8 @@ class E5QueryEmbedder:
 
     @staticmethod
     def _resolve_device(requested: str) -> torch.device:
+        import torch
+
         if requested == "auto":
             if torch.cuda.is_available():
                 return torch.device("cuda")
@@ -180,6 +185,9 @@ class E5QueryEmbedder:
         return device
 
     def embed_query(self, question: str) -> list[float]:
+        import torch
+        import torch.nn.functional as F
+
         if not question.strip():
             raise ValueError("question must not be blank")
 

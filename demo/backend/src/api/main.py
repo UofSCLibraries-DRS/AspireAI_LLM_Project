@@ -15,7 +15,6 @@ from src.api.chatbots.conversation import (
     conversation_prompt,
     recent_context,
 )
-from src.api.chatbots.huggingface import HuggingFaceChatbot
 from src.api.chatbots.rag import (
     KeywordRetriever,
     RAGChatbot,
@@ -33,7 +32,7 @@ load_dotenv()
 class GenerateRequest(BaseModel):
     prompt: str = Field(..., description="The user's prompt/question")
     context: list[ConversationTurn] = Field(default_factory=list)
-    model: Literal["M8", "M14", "LLAMA", "RAG", "SC", "SGC"] = Field(
+    model: Literal["M14", "LLAMA", "RAG", "SC", "SGC"] = Field(
         ..., description="Model to use for generation"
     )
     max_new_tokens: int | None = Field(
@@ -70,15 +69,6 @@ async def startup_event() -> None:
     global warmup_coordinator
     warmup_coordinator = None
     print("Initializing chatbots...")
-
-    # Initialize M8 (HuggingFace)
-    try:
-        chatbots["M8"] = HuggingFaceChatbot(
-            id="M8", config_path="configs/chatbots/m8_hf.yaml"
-        )
-        print("M8 (HuggingFace) initialized")
-    except Exception as e:  # noqa: BLE001
-        print(f"Failed to initialize M8: {e}")
 
     # Initialize M14 (Bedrock).
     try:
