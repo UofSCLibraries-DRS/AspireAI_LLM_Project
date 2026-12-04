@@ -298,6 +298,19 @@ Finally select **SafeGenChat** in the hosted demo and send a question. Use
 
 
 
+### Feedback
+
+The site's Feedback button posts a thumbs up or down, an optional comment
+(up to 2,000 characters), the selected chatbot and the chat so far to
+`POST /feedback`. The backend appends each one as a line of JSON to
+`FEEDBACK_PATH` (default `data/feedback.jsonl`, relative to `demo/backend`,
+and ignored by git). To read it on the server:
+
+```bash
+tail -n 5 data/feedback.jsonl
+jq -r '[.timestamp, .rating, .model, .comment] | @tsv' data/feedback.jsonl
+```
+
 ## Dev Notes
 
 - gaico requires python version >=3.10,<3.13

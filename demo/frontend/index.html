@@ -399,8 +399,8 @@
       align-items: center;
     }
 
-    /* Survey Button */
-    #surveyBtn {
+    /* Feedback Button */
+    #feedbackBtn {
       padding: 8px 15px;
       background: white;
       color: var(--primary-red);
@@ -412,7 +412,7 @@
       white-space: nowrap;
     }
 
-    #surveyBtn:hover {
+    #feedbackBtn:hover {
       background: var(--bg-primary);
     }
 
@@ -514,6 +514,44 @@
 
     .modal-content button[type="submit"]:hover {
       background: var(--primary-red-dark);
+    }
+
+    .modal-content button[type="submit"]:disabled {
+      background: #cccccc;
+      cursor: not-allowed;
+    }
+
+    .feedback-rating {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .rating-btn {
+      font-size: 1.8em;
+      padding: 8px 24px;
+      background: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .rating-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .rating-btn[aria-pressed="true"] {
+      border-color: var(--primary-red);
+      box-shadow: 0 0 0 2px var(--primary-red);
+    }
+
+    #feedbackStatus {
+      margin-top: 12px;
+      min-height: 1.2em;
+      text-align: center;
+      color: var(--text-secondary);
     }
 
     .modal-content ul {
@@ -710,7 +748,7 @@
             <button id="sendBtn" onclick="sendMessage()">Send</button>
           </div>
         </div>
-        <button id="surveyBtn" onclick="openModal('surveyModal')">View Survey</button>
+        <button id="feedbackBtn" onclick="openModal('feedbackModal')">Feedback</button>
       </div>
     </div>
   </div>
@@ -718,19 +756,25 @@
   <!-- Sidebar Overlay (Mobile) -->
   <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
 
-  <!-- Survey Modal -->
-  <div id="surveyModal" class="modal">
+  <!-- Feedback Modal -->
+  <div id="feedbackModal" class="modal">
     <div class="modal-content">
-      <button class="close-modal" onclick="closeModal('surveyModal')">×</button>
-      <h3>Feedback Survey</h3>
-      <form onsubmit="submitSurvey(event)">
-        <label for="rating">Rating (1-5):</label>
-        <input type="number" id="rating" min="1" max="5" required>
+      <button class="close-modal" onclick="closeModal('feedbackModal')" aria-label="Close">×</button>
+      <h3>Feedback</h3>
+      <form id="feedbackForm" onsubmit="submitFeedback(event)">
+        <p id="feedbackPrompt">How was your experience with Lighthouse?</p>
+        <div class="feedback-rating" role="group" aria-labelledby="feedbackPrompt">
+          <button type="button" class="rating-btn" data-rating="up" aria-pressed="false"
+            aria-label="Thumbs up" onclick="selectRating('up')">👍</button>
+          <button type="button" class="rating-btn" data-rating="down" aria-pressed="false"
+            aria-label="Thumbs down" onclick="selectRating('down')">👎</button>
+        </div>
 
-        <label for="comments">Comments:</label>
-        <textarea id="comments" placeholder="Share your feedback..."></textarea>
+        <label for="feedbackComment">Comments (optional):</label>
+        <textarea id="feedbackComment" maxlength="2000" placeholder="Tell us more..."></textarea>
 
-        <button type="submit">Submit Feedback</button>
+        <button type="submit" id="feedbackSubmit" disabled>Submit Feedback</button>
+        <p id="feedbackStatus" role="status" aria-live="polite"></p>
       </form>
     </div>
   </div>
@@ -778,6 +822,7 @@
 
     const GENERATE_API = "https://lighthouse.chat.library.sc.edu/api/generate";
     const WARMUP_API = new URL('warmup', GENERATE_API).href;
+    const FEEDBACK_API = new URL('feedback', GENERATE_API).href;
     const warmupStatus = document.getElementById('warmupStatus');
     let warmupPromise = null;
     let requestInProgress = false;
@@ -1095,17 +1140,54 @@
       }
     }
 
-    function submitSurvey(event) {
+    let feedbackRating = null;
+
+    function selectRating(rating) {
+      feedbackRating = rating;
+      document.querySelectorAll('.rating-btn').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.rating === rating));
+      });
+      document.getElementById('feedbackSubmit').disabled = false;
+      document.getElementById('feedbackStatus').textContent = '';
+    }
+
+    async function submitFeedback(event) {
       event.preventDefault();
-      const rating = document.getElementById('rating').value;
-      const comments = document.getElementById('comments').value;
-
-      console.log('Survey submitted:', { rating, comments });
-      alert('Thank you for your feedback!');
-      closeModal('surveyModal');
-
-      document.getElementById('rating').value = '';
-      document.getElementById('comments').value = '';
+      if (!feedbackRating) return;
+      const submit = document.getElementById('feedbackSubmit');
+      const status = document.getElementById('feedbackStatus');
+      const comment = document.getElementById('feedbackComment');
+      submit.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        // Include the chat so far, so the feedback can be read in context.
+        const response = await fetch(FEEDBACK_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rating: feedbackRating,
+            comment: comment.value.trim() || null,
+            model: modelSelector.value,
+            conversation: conversationHistory.slice(-100)
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error(`Feedback failed with ${response.status}`);
+        feedbackRating = null;
+        comment.value = '';
+        document.querySelectorAll('.rating-btn').forEach(button => {
+          button.setAttribute('aria-pressed', 'false');
+        });
+        status.textContent = 'Thank you for your feedback!';
+        setTimeout(() => {
+          closeModal('feedbackModal');
+          if (!feedbackRating) status.textContent = '';
+        }, 1500);
+      } catch (error) {
+        console.error('Error:', error);
+        status.textContent = "Your feedback couldn't be sent. Please try again.";
+        submit.disabled = false;
+      }
     }
 
     // Load theme preference

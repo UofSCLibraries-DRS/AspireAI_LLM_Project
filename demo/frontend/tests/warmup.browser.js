@@ -14,6 +14,10 @@ function installMock() {
         status: state === 'failed' ? 503 : state === 'warming' && call.method === 'POST' ? 202 : 200
       });
     }
+    if (call.url.endsWith('/feedback')) {
+      const status = window.fixture.feedbackStatus || 201;
+      return new Response(JSON.stringify({ id: 'feedback-1' }), { status });
+    }
     if (!call.url.endsWith('/generate')) throw new Error(`Unexpected fetch: ${call.url}`);
     const response = window.fixture.responses.shift() || { status: 200, body: { text: 'Answer', sources: [] } };
     return new Response(JSON.stringify(response.body), { status: response.status });
@@ -220,6 +224,51 @@ async function runTests() {
         ...firstPair, { role: 'user', text: 'Second question' }, { role: 'assistant', text: 'Answer' }
       ]), 'retry polluted later history');
       assert(demo.document.querySelectorAll('.message.user').length === 3, 'retry duplicated a user message');
+    }],
+    ['Feedback button sends a rating, optional comment and the chat so far', async demo => {
+      const doc = demo.document;
+      demo.selector.value = 'SC';
+      demo.input.value = 'Who was McCray?';
+      await demo.window.sendMessage();
+      const opener = doc.getElementById('feedbackBtn');
+      assert(opener.textContent === 'Feedback', 'button was not renamed');
+      opener.click();
+      assert(doc.getElementById('feedbackModal').style.display === 'flex', 'feedback did not open');
+      const submit = doc.getElementById('feedbackSubmit');
+      assert(submit.disabled, 'submit enabled before a rating was chosen');
+      const [up, down] = doc.querySelectorAll('.rating-btn');
+      up.click();
+      down.click();
+      assert(up.getAttribute('aria-pressed') === 'false' && down.getAttribute('aria-pressed') === 'true',
+        'rating buttons did not toggle');
+      doc.getElementById('feedbackComment').value = '  Missing dates.  ';
+      doc.getElementById('feedbackForm').requestSubmit();
+      await until(() => doc.getElementById('feedbackStatus').textContent === 'Thank you for your feedback!',
+        'success message missing');
+      const calls = demo.calls('/feedback');
+      assert(calls.length === 1 && calls[0].method === 'POST', 'feedback must POST once');
+      assert(JSON.stringify(JSON.parse(calls[0].body)) === JSON.stringify({
+        rating: 'down', comment: 'Missing dates.', model: 'SC',
+        conversation: [{ role: 'user', text: 'Who was McCray?' }, { role: 'assistant', text: 'Answer' }]
+      }), 'unexpected feedback body');
+      assert(submit.disabled && doc.getElementById('feedbackComment').value === '', 'form was not reset');
+      await delay(1600); // the thank-you message shows for 1.5 s
+      assert(doc.getElementById('feedbackModal').style.display === 'none', 'feedback did not close');
+      assert(doc.getElementById('feedbackStatus').textContent === '', 'thank-you message was not cleared');
+    }],
+    ['failed feedback keeps the form for a retry and sends a null comment when blank', async demo => {
+      const doc = demo.document;
+      demo.window.fixture.feedbackStatus = 500;
+      doc.getElementById('feedbackBtn').click();
+      doc.querySelector('.rating-btn[data-rating="up"]').click();
+      doc.getElementById('feedbackForm').requestSubmit();
+      await until(() => doc.getElementById('feedbackStatus').textContent.includes("couldn't be sent"),
+        'error message missing');
+      assert(!doc.getElementById('feedbackSubmit').disabled, 'retry was blocked');
+      assert(doc.getElementById('feedbackModal').style.display === 'flex', 'form closed after failure');
+      const body = JSON.parse(demo.calls('/feedback')[0].body);
+      assert(body.rating === 'up' && body.comment === null && body.conversation.length === 0,
+        'unexpected feedback body');
     }],
     ['network failure restores input and unlocks the form', async demo => {
       demo.selector.value = 'M14';

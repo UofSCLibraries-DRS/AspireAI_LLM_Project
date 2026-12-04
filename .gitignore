@@ -52,3 +52,6 @@ fine_tuning/slurm_scripts/logs/
 # Server config (systemd units, nginx, deploy script) stays local until it's
 # approved for the repo. warmup.conf was committed earlier and stays tracked.
 demo/deployment/
+
+# Visitor feedback saved by the backend's /feedback endpoint
+demo/backend/data/

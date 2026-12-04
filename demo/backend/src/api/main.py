@@ -22,6 +22,7 @@ from src.api.chatbots.rag import (
 )
 from src.api.chatbots.safechat import SafeChat
 from src.api.chatbots.sgc import SGCChatbot
+from src.api.feedback import FeedbackRequest, FeedbackResponse, save_feedback
 from src.api.warmup import WarmupCoordinator, WarmupStatus
 
 # Load environment variables
@@ -258,6 +259,23 @@ async def generate(req: GenerateRequest = Body(...)):  # noqa: B008
     except Exception as e:  # noqa: BLE001
         print(str(e))
         raise HTTPException(status_code=500, detail=f"Error generating response: {e!s}")
+
+
+@app.post("/feedback", response_model=FeedbackResponse, status_code=201)
+async def submit_feedback(req: FeedbackRequest = Body(...)):  # noqa: B008
+    """Save a thumbs up/down rating and optional comment to the feedback JSONL file."""
+    try:
+        feedback_id = await run_in_threadpool(save_feedback, req)
+    except OSError:
+        logger.exception("Unable to save feedback")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "code": "feedback_unavailable",
+                "message": "Your feedback couldn't be saved. Please try again.",
+            },
+        )
+    return FeedbackResponse(id=feedback_id)
 
 
 def get_warmup_coordinator() -> WarmupCoordinator:
