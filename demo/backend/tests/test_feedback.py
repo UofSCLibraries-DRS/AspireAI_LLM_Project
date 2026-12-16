@@ -28,7 +28,7 @@ class FeedbackTests(unittest.TestCase):
     def test_endpoint_appends_one_json_line_per_submission(self):
         conversation = [
             {"role": "user", "text": "Who was McCray?"},
-            {"role": "assistant", "text": "An activist."},
+            {"role": "assistant", "text": "An activist.", "model": "RAG", "system": None},
         ]
         first = asyncio.run(api_main.submit_feedback(FeedbackRequest(
             rating="down", comment="  Missing dates.  ", model="RAG",
@@ -48,6 +48,26 @@ class FeedbackTests(unittest.TestCase):
             {"rating": "up", "comment": None, "model": None, "conversation": []},
         )
 
+    def test_each_answer_records_the_chatbot_and_solver_that_wrote_it(self):
+        save_feedback(FeedbackRequest(rating="up", model="M14", conversation=[
+            {"role": "user", "text": "Q1", "model": "SGC", "system": "System1"},
+            {"role": "assistant", "text": "A1", "model": "SGC", "system": "System2"},
+            {"role": "user", "text": "Q2"},
+            {"role": "assistant", "text": "A2", "model": "SC"},
+            {"role": "user", "text": "Q3"},
+            {"role": "assistant", "text": "A3"},
+        ]))
+        record = self.records()[0]
+        self.assertEqual(record["model"], "M14")
+        self.assertEqual(record["conversation"], [
+            {"role": "user", "text": "Q1"},
+            {"role": "assistant", "text": "A1", "model": "SGC", "system": "System2"},
+            {"role": "user", "text": "Q2"},
+            {"role": "assistant", "text": "A2", "model": "SC", "system": None},
+            {"role": "user", "text": "Q3"},
+            {"role": "assistant", "text": "A3", "model": None, "system": None},
+        ])
+
     def test_blank_comment_is_saved_as_none(self):
         save_feedback(FeedbackRequest(rating="up", comment="   "))
         self.assertIsNone(self.records()[0]["comment"])
@@ -63,6 +83,12 @@ class FeedbackTests(unittest.TestCase):
             {"rating": "up", "comment": "x" * 2001},
             {"rating": "up", "conversation": [{"role": "system", "text": "Hi"}]},
             {"rating": "up", "conversation": [{"role": "user", "text": "Hi"}] * 101},
+            {"rating": "up", "conversation": [
+                {"role": "assistant", "text": "Hi", "model": "SGC", "system": "System3"}
+            ]},
+            {"rating": "up", "conversation": [
+                {"role": "assistant", "text": "Hi", "model": "x" * 33}
+            ]},
         ):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
                 FeedbackRequest(**fields)

@@ -1074,7 +1074,8 @@
           pendingQuestion.model !== selectedModelValue) {
         pendingQuestion = {
           message, model: selectedModelValue, displayName: modelDisplayName,
-          context: conversationHistory.map(turn => ({ ...turn }))
+          // Chatbots only see the text; model and system are kept for feedback.
+          context: conversationHistory.map(({ role, text }) => ({ role, text }))
         };
         addMessage(message, 'user');
       }
@@ -1121,7 +1122,7 @@
           if (typeof data?.text === 'string' && data.text.trim()) {
             conversationHistory.push(
               { role: 'user', text: question.message },
-              { role: 'assistant', text: data.text }
+              { role: 'assistant', text: data.text, model: question.model, system: data.system ?? null }
             );
           }
           pendingQuestion = null;
@@ -1168,7 +1169,7 @@
             rating: feedbackRating,
             comment: comment.value.trim() || null,
             model: modelSelector.value,
-            conversation: conversationHistory.slice(-100)
+            conversation: conversationHistory.slice(-100).map(turn => ({ ...turn }))
           }),
           signal: AbortSignal.timeout(10000)
         });

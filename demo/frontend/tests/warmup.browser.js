@@ -249,12 +249,48 @@ async function runTests() {
       assert(calls.length === 1 && calls[0].method === 'POST', 'feedback must POST once');
       assert(JSON.stringify(JSON.parse(calls[0].body)) === JSON.stringify({
         rating: 'down', comment: 'Missing dates.', model: 'SC',
-        conversation: [{ role: 'user', text: 'Who was McCray?' }, { role: 'assistant', text: 'Answer' }]
+        conversation: [
+          { role: 'user', text: 'Who was McCray?' },
+          { role: 'assistant', text: 'Answer', model: 'SC', system: null }
+        ]
       }), 'unexpected feedback body');
       assert(submit.disabled && doc.getElementById('feedbackComment').value === '', 'form was not reset');
       await delay(1600); // the thank-you message shows for 1.5 s
       assert(doc.getElementById('feedbackModal').style.display === 'none', 'feedback did not close');
       assert(doc.getElementById('feedbackStatus').textContent === '', 'thank-you message was not cleared');
+    }],
+    ['feedback records which chatbot and SGC solver wrote each answer', async demo => {
+      const doc = demo.document;
+      demo.window.fixture.ready = true;
+      const turns = [
+        ['SGC', 'System2'], ['SGC', 'System1'], ['RAG', undefined], ['SC', undefined]
+      ];
+      for (const [index, [model, system]] of turns.entries()) {
+        demo.selector.value = model;
+        demo.window.fixture.responses.push({ status: 200, body: { text: `Answer ${index}`, system, sources: [] } });
+        demo.input.value = `Question ${index}`;
+        await demo.window.sendMessage();
+      }
+      const lastContext = JSON.parse(demo.calls('/generate')[3].body).context;
+      assert(lastContext.every(turn => Object.keys(turn).join() === 'role,text'),
+        'model or system leaked into the chatbot context');
+      demo.selector.value = 'M14';
+      doc.getElementById('feedbackBtn').click();
+      doc.querySelector('.rating-btn[data-rating="up"]').click();
+      doc.getElementById('feedbackForm').requestSubmit();
+      await until(() => demo.calls('/feedback').length === 1, 'feedback was not sent');
+      const body = JSON.parse(demo.calls('/feedback')[0].body);
+      assert(body.model === 'M14', 'top-level model is not the one selected at submission');
+      assert(JSON.stringify(body.conversation) === JSON.stringify([
+        { role: 'user', text: 'Question 0' },
+        { role: 'assistant', text: 'Answer 0', model: 'SGC', system: 'System2' },
+        { role: 'user', text: 'Question 1' },
+        { role: 'assistant', text: 'Answer 1', model: 'SGC', system: 'System1' },
+        { role: 'user', text: 'Question 2' },
+        { role: 'assistant', text: 'Answer 2', model: 'RAG', system: null },
+        { role: 'user', text: 'Question 3' },
+        { role: 'assistant', text: 'Answer 3', model: 'SC', system: null }
+      ]), `unexpected conversation: ${JSON.stringify(body.conversation)}`);
     }],
     ['failed feedback keeps the form for a retry and sends a null comment when blank', async demo => {
       const doc = demo.document;

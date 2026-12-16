@@ -18,13 +18,31 @@ MAX_COMMENT_CHARS = 2000
 MAX_CONVERSATION_TURNS = 100
 
 
+class FeedbackTurn(ConversationTurn):
+    """A chat turn as logged with feedback: answers also record who wrote them."""
+
+    model: str | None = Field(
+        None, max_length=32, description="Chatbot that wrote this answer"
+    )
+    system: Literal["System1", "System2"] | None = Field(
+        None, description="SGC solver that wrote this answer, null for other chatbots"
+    )
+
+    def record(self) -> dict:
+        # Questions are logged as role and text only; the answer that follows
+        # says which chatbot the question went to.
+        if self.role == "user":
+            return {"role": self.role, "text": self.text}
+        return self.model_dump()
+
+
 class FeedbackRequest(BaseModel):
     rating: Literal["up", "down"]
     comment: str | None = Field(None, max_length=MAX_COMMENT_CHARS)
     model: str | None = Field(
         None, max_length=32, description="Chatbot selected when feedback was sent"
     )
-    conversation: list[ConversationTurn] = Field(
+    conversation: list[FeedbackTurn] = Field(
         default_factory=list, max_length=MAX_CONVERSATION_TURNS
     )
 
@@ -46,7 +64,7 @@ def save_feedback(req: FeedbackRequest, path: Path | None = None) -> str:
         "rating": req.rating,
         "comment": (req.comment or "").strip() or None,
         "model": req.model,
-        "conversation": [turn.model_dump() for turn in req.conversation],
+        "conversation": [turn.record() for turn in req.conversation],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(record, ensure_ascii=False) + "\n"
