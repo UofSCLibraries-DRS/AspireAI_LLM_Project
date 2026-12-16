@@ -2,6 +2,7 @@
 #   uv pip freeze --python .venv/bin/python
 # Two pins differ from the server (aio-pika, aiormq), so this resolves cleanly.
 # Install with Python 3.8.20: uv pip install -r requirements.txt
+# For an exact copy of the live venv, use requirements.lock instead.
 absl-py==1.4.0
 aio-pika==8.2.3  # server has 8.3.0, which breaks rasa 3.6.20 (<8.2.4); unused, no event broker
 aiofiles==22.1.0

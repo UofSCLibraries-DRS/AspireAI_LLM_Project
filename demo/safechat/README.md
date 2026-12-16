@@ -1,4 +1,27 @@
-# SafeChat scenario training
+# SafeChat
+
+## Python environment
+
+SafeChat runs Rasa 3.6.20 on Python 3.8.20. `requirements.lock` lists the
+exact packages in the live venv on the EC2 instance. To rebuild an identical
+venv, from this directory:
+
+```bash
+uv venv --python 3.8.20 .venv
+uv pip install --python .venv/bin/python --no-deps -r requirements.lock
+```
+
+`--no-deps` is required: the live venv has an `aio-pika` version newer than
+Rasa declares, which a normal install refuses. SafeChat doesn't use it.
+`requirements.txt` is the same list adjusted to install with normal dependency
+resolution; see the comments at the top of each file.
+
+On the instance, `safechat.service` runs sandboxed: the system and home
+directories are read-only to it and it holds no extra privileges. The settings
+are in `demo/deployment/safechat.service.d/hardening.conf`, with install and
+undo steps at the top of that file.
+
+## Training
 
 `scenarios_with_answers.csv` supplies the questions and answers. For each row,
 use a nonblank `answer_ideal_agg`; otherwise use `answer_ideal`. The current CSV

@@ -50,7 +50,8 @@ fine_tuning/slurm_scripts/logs/
 .DS_Store
 
 # Server config (systemd units, nginx, deploy script) stays local until it's
-# approved for the repo. warmup.conf was committed earlier and stays tracked.
+# approved for the repo. Approved and tracked: backend.service.d/warmup.conf
+# and safechat.service.d/hardening.conf (add new ones with git add -f).
 demo/deployment/
 
 # Visitor feedback saved by the backend's /feedback endpoint

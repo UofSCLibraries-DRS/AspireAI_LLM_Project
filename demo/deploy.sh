@@ -45,6 +45,9 @@
 #   Live frontend           /var/www/html        (copied from demo/frontend/)
 #   Previous frontend       /var/www/html.bak    (kept by every deploy)
 #   systemd units           /etc/systemd/system/{backend,safechat,sgc}.service
+#   systemd drop-ins        /etc/systemd/system/backend.service.d/warmup.conf
+#                           /etc/systemd/system/safechat.service.d/hardening.conf
+#                           (copies of the files in demo/deployment/)
 #   nginx site              /etc/nginx/conf.d/default.conf
 #   TLS certificate         /etc/letsencrypt/  (renewed by certbot.timer)
 #
